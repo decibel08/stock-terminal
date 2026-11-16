@@ -193,9 +193,10 @@
                 <!-- Watchlist Table Header -->
                 <div class="hidden sm:grid grid-cols-12 gap-2 px-4 py-2 text-[11px] font-mono text-slate-400 uppercase tracking-wider border-b border-slate-800">
                     <div class="col-span-2">Ticker</div>
+                    <div class="col-span-2 text-left">Exp</div>
                     <div class="col-span-2 text-left">Price</div>
-                    <div class="col-span-4 text-center">Day Range & 1h MA</div>
-                    <div class="col-span-3 text-center">Degree Indicator</div>
+                    <div class="col-span-3 text-center">Day Range & 1h MA</div>
+                    <div class="col-span-2 text-center">Degree</div>
                     <div class="col-span-1 text-center">Action</div>
                 </div>
 
@@ -360,6 +361,7 @@
         const AppState = {
             watchlist: JSON.parse(localStorage.getItem('pt_watchlist')) || DEFAULT_WATCHLIST,
             stockDirections: JSON.parse(localStorage.getItem('pt_stockDirections')) || {}, // Maps symbol -> 'UP' or 'DOWN'
+            optionExpirations: JSON.parse(localStorage.getItem('pt_optionExpirations')) || {}, // Maps symbol -> 'YYYY-MM-DD'
             stocksData: {}, // Holds price, history, stats for each symbol
             alertRules: JSON.parse(localStorage.getItem('pt_alertRules')) || [
                 { id: '1', symbol: 'NVDA', type: 'PCT_INCREASE_SESSION', threshold: 1.5, color: 'GREEN' },
@@ -721,6 +723,22 @@
                 const isPositive = stock.changePct >= 0;
                 const shadedBg = getDegreeShade(stock.changePct);
                 const targetDir = AppState.stockDirections[symbol] || 'UP';
+                const expDateStr = AppState.optionExpirations[symbol] || '';
+
+                // Calculate whether expiration date is within 7 days of today
+                let isExpiringSoon = false;
+                let formattedExp = '--/--';
+                if (expDateStr) {
+                    const [year, month, day] = expDateStr.split('-').map(Number);
+                    formattedExp = `${String(month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const expDate = new Date(year, month - 1, day);
+                    const diffDays = (expDate - today) / (1000 * 60 * 60 * 24);
+                    if (diffDays <= 7) {
+                        isExpiringSoon = true;
+                    }
+                }
 
                 const maVal = stock.history && stock.history.length > 0
                     ? stock.history.reduce((sum, val) => sum + val, 0) / stock.history.length
@@ -737,10 +755,34 @@
                 }
 
                 card.innerHTML = `
-                    <div class="grid grid-cols-12 gap-2 items-center">
+                    <div class="grid grid-cols-12 gap-1.5 sm:gap-2 items-center">
                         <!-- Ticker Symbol -->
-                        <div class="col-span-3 sm:col-span-2 flex items-center gap-1.5">
-                            <span class="font-bold text-slate-100 text-sm tracking-wide">${stock.symbol}</span>
+                        <div class="col-span-3 sm:col-span-2 flex items-center gap-1 overflow-hidden">
+                            <span class="font-bold text-slate-100 text-sm tracking-wide truncate">${stock.symbol}</span>
+                        </div>
+
+                        <!-- Option Expiration Date (Compact) -->
+                        <div class="col-span-2 sm:col-span-2 flex items-center">
+                            <div class="relative inline-flex items-center group/exp">
+                                <label class="cursor-pointer inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono border transition ${
+                                    expDateStr
+                                        ? (isExpiringSoon
+                                            ? 'bg-amber-400/20 text-amber-300 border-amber-400 font-bold shadow-[0_0_8px_rgba(251,191,36,0.35)]'
+                                            : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:border-slate-500')
+                                        : 'bg-slate-900/50 text-slate-500 border-dashed border-slate-700/80 hover:text-slate-300 hover:border-slate-500'
+                                }" title="${expDateStr ? 'Option Expiration: ' + expDateStr + (isExpiringSoon ? ' (Within 1 Week!)' : '') : 'Set Option Expiration Date'}">
+                                    <span>${formattedExp}</span>
+                                    <input type="date" value="${expDateStr}"
+                                        onchange="setOptionExpiration('${symbol}', this.value)"
+                                        onclick="if(this.showPicker) this.showPicker()"
+                                        class="absolute inset-0 opacity-0 w-full h-full cursor-pointer">
+                                </label>
+                                ${expDateStr ? `
+                                    <button onclick="clearOptionExpiration(event, '${symbol}')"
+                                        class="ml-0.5 text-[10px] text-slate-500 hover:text-rose-400 px-0.5 leading-none transition"
+                                        title="Clear Expiration Date">&times;</button>
+                                ` : ''}
+                            </div>
                         </div>
 
                         <!-- Price -->
@@ -749,7 +791,7 @@
                         </div>
 
                         <!-- Session High / Low Range with 1-Hour Moving Average Indicator Bar -->
-                        <div class="hidden sm:flex flex-col justify-center sm:col-span-4 px-1">
+                        <div class="hidden sm:flex flex-col justify-center sm:col-span-3 px-1">
                             <div class="relative w-full h-2 bg-slate-800/90 rounded-full border border-slate-700/50 my-1 overflow-visible">
                                 <!-- Momentum Highlight Bar (between MA and Current Price) -->
                                 <div class="absolute top-0 bottom-0 ${pricePct >= maPct ? 'bg-emerald-500/35' : 'bg-rose-500/35'} rounded-full transition-all duration-300"
@@ -767,26 +809,26 @@
                             </div>
                             
                             <!-- Range Extreme Readouts & 1h MA Display -->
-                            <div class="flex justify-between items-center text-[10px] text-slate-400 font-mono">
-                                <span title="Session Low">L: $${stock.low.toFixed(2)}</span>
-                                <span class="text-amber-400/90 text-[9px] font-semibold" title="1-Hour Moving Average">1h MA $${maVal.toFixed(2)}</span>
-                                <span title="Session High">H: $${stock.high.toFixed(2)}</span>
+                            <div class="flex justify-between items-center text-[9px] text-slate-400 font-mono">
+                                <span title="Session Low">L:$${stock.low.toFixed(2)}</span>
+                                <span class="text-amber-400/90 font-semibold" title="1-Hour Moving Average">MA:$${maVal.toFixed(2)}</span>
+                                <span title="Session High">H:$${stock.high.toFixed(2)}</span>
                             </div>
                         </div>
 
                         <!-- Shaded Color Box (Degree Indicator) -->
-                        <div class="col-span-4 sm:col-span-3">
+                        <div class="col-span-2 sm:col-span-2">
                             <div class="h-6 rounded-lg flex items-center justify-center font-bold text-[11px] text-slate-950 shadow-inner transition-all duration-300" 
                                  style="background-color: ${shadedBg}; shadow: 0 0 10px ${shadedBg};">
-                                <span class="bg-slate-950/40 text-slate-100 px-2 py-0.5 rounded backdrop-blur-sm">
+                                <span class="bg-slate-950/40 text-slate-100 px-1.5 py-0.5 rounded backdrop-blur-sm">
                                     ${isPositive ? '+' : ''}${stock.changePct.toFixed(2)}%
                                 </span>
                             </div>
                         </div>
 
                         <!-- Direction Target Arrow & Action Icons -->
-                        <div class="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5">
-                            <button onclick="toggleStockDirection(event, '${symbol}')" class="p-1.5 rounded hover:bg-slate-800 transition" title="Target Direction: ${targetDir === 'UP' ? 'Bullish (Up)' : 'Bearish (Down)'}">
+                        <div class="col-span-2 sm:col-span-1 flex items-center justify-center gap-1">
+                            <button onclick="toggleStockDirection(event, '${symbol}')" class="p-1 rounded hover:bg-slate-800 transition" title="Target Direction: ${targetDir === 'UP' ? 'Bullish (Up)' : 'Bearish (Down)'}">
                                 <i class="fa-solid ${targetDir === 'UP' ? 'fa-circle-arrow-up text-emerald-400' : 'fa-circle-arrow-down text-rose-500'} text-sm transition-transform active:scale-125"></i>
                             </button>
                             <button onclick="removeStockFromWatchlist(event, '${symbol}')" class="text-slate-500 hover:text-rose-400 transition p-1" title="Remove Ticker">
@@ -796,6 +838,23 @@
                     </div>
                 `;
             });
+        }
+
+        function setOptionExpiration(symbol, dateVal) {
+            if (dateVal) {
+                AppState.optionExpirations[symbol] = dateVal;
+            } else {
+                delete AppState.optionExpirations[symbol];
+            }
+            localStorage.setItem('pt_optionExpirations', JSON.stringify(AppState.optionExpirations));
+            renderWatchlist();
+        }
+
+        function clearOptionExpiration(event, symbol) {
+            if (event) event.stopPropagation();
+            delete AppState.optionExpirations[symbol];
+            localStorage.setItem('pt_optionExpirations', JSON.stringify(AppState.optionExpirations));
+            renderWatchlist();
         }
 
         function toggleStockDirection(event, symbol) {
