@@ -137,6 +137,59 @@
                 <div class="col-span-1 text-right">Price</div>
                 <div class="col-span-2 text-right">Change</div>
             </div>
+
+            <!-- Watchlist Rows Container -->
+            <div id="watchlistContainer" class="space-y-2.5"></div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center space-y-2">
+                <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Your watchlist is empty</p>
+                <p class="text-xs text-slate-400">Add a ticker symbol above or reset defaults to get started.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Confirmation Modal for Reset Defaults -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 class="text-base font-semibold">Reset Watchlist?</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">This will replace your current stocks and custom order with the default watchlist.</p>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" id="cancelResetBtn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">Cancel</button>
+                <button type="button" id="confirmResetBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'pulsemarket_watchlist_v1';
+        const THEME_KEY = 'pulsemarket_theme_v1';
+
+        const KNOWN_STOCKS = {
+            AAPL: { name: 'Apple Inc.', price: 228.50 },
+            NVDA: { name: 'NVIDIA Corp.', price: 138.20 },
+            TSLA: { name: 'Tesla, Inc.', price: 254.80 },
+            MSFT: { name: 'Microsoft Corp.', price: 426.40 },
+            AMZN: { name: 'Amazon.com, Inc.', price: 207.15 },
+            SPY:  { name: 'SPDR S&P 500 ETF', price: 589.30 },
+            GOOGL:{ name: 'Alphabet Inc.', price: 176.90 },
+            META: { name: 'Meta Platforms', price: 582.10 },
+            AMD:  { name: 'Advanced Micro Devices', price: 144.60 },
+            NFLX: { name: 'Netflix, Inc.', price: 825.00 }
+        };
+
+        // Generate realistic initial sparkline history around a base price
+        function generateHistory(basePrice, points = 20) {
+            const history = [];
+            let current = basePrice * (0.985 + Math.random() * 0.03);
+            for (let i = 0; i < points - 1; i++) {
+                history.push(Number(current.toFixed(2)));
+                current = Math.max(1, current * (1 + (Math.random() - 0.5) * 0.012));
+            }
+            history.push(Number(basePrice.toFixed(2)));
+            return history;
+        }
+
         // Helper to format YYYY-MM-DD offset by N days from today
         function getRelativeDateStr(daysOffset) {
             const d = new Date();
