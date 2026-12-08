@@ -75,32 +75,11 @@
 
         <!-- Add Stock Bar -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-            <form id="addStockForm" class="flex flex-col lg:flex-row gap-3">
+            <form id="addStockForm" class="flex flex-col sm:flex-row gap-3">
                 <div class="relative flex-1">
                     <input type="text" id="tickerInput" maxlength="10" placeholder="Ticker symbol (e.g., AAPL, NVDA)..."
                         class="w-full pl-4 pr-20 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono uppercase text-sm placeholder:normal-case placeholder:font-sans">
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">Symbol</span>
-                </div>
-                <input type="text" id="nameInput" maxlength="32" placeholder="Company name (optional)"
-                    class="lg:w-44 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
-                <input type="number" id="priceInput" step="0.01" min="0.01" placeholder="Price (optional)"
-                    class="lg:w-32 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-sm placeholder:font-sans">
-                <input type="date" id="dateInput" title="Target / Event Date (optional)"
-                    class="lg:w-40 px-3 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-slate-700 dark:text-slate-300">
-                
-                <!-- Optional Initial Target Direction Selector -->
-                <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-950 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <span class="text-[11px] font-medium text-slate-400 px-2">Hoping:</span>
-                    <button type="button" id="newTargetUpBtn" data-dir="up"
-                        class="new-target-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 text-slate-500 hover:text-emerald-600 hover:bg-emerald-500/10 transition"
-                        title="Hoping stock moves UP">
-                        <span class="text-emerald-500">▲</span> Up
-                    </button>
-                    <button type="button" id="newTargetDownBtn" data-dir="down"
-                        class="new-target-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition"
-                        title="Hoping stock moves DOWN">
-                        <span class="text-rose-500">▼</span> Down
-                    </button>
                 </div>
 
                 <button type="submit"
@@ -287,16 +266,12 @@
         let tickInterval = null;
         let draggedIndex = null;
         let toastTimeout = null;
-        let newStockTargetDirection = null; // 'up' | 'down' | null
 
         // DOM References
         const watchlistContainer = document.getElementById('watchlistContainer');
         const emptyState = document.getElementById('emptyState');
         const addStockForm = document.getElementById('addStockForm');
         const tickerInput = document.getElementById('tickerInput');
-        const nameInput = document.getElementById('nameInput');
-        const priceInput = document.getElementById('priceInput');
-        const dateInput = document.getElementById('dateInput');
         const toastBanner = document.getElementById('toastBanner');
         const themeToggleBtn = document.getElementById('themeToggleBtn');
         const toggleFeedBtn = document.getElementById('toggleFeedBtn');
@@ -724,7 +699,7 @@
         }
 
         // Add New Stock Handler
-        function addStock(rawTicker, rawName, rawPrice = '', targetDir = null, targetDate = '') {
+        function addStock(rawTicker) {
             const ticker = rawTicker.trim().toUpperCase();
             if (!ticker) return;
 
@@ -734,11 +709,8 @@
             }
 
             const preset = KNOWN_STOCKS[ticker];
-            const parsedPrice = parseFloat(rawPrice);
-            const basePrice = (!isNaN(parsedPrice) && parsedPrice > 0)
-                ? Number(parsedPrice.toFixed(2))
-                : (preset ? preset.price : Number((25 + Math.random() * 450).toFixed(2)));
-            const name = rawName.trim() || (preset ? preset.name : `${ticker} Holdings`);
+            const basePrice = preset ? preset.price : Number((25 + Math.random() * 450).toFixed(2));
+            const name = preset ? preset.name : `${ticker} Holdings`;
             const openPrice = Number((basePrice * (0.985 + Math.random() * 0.03)).toFixed(2));
             const history = generateHistory(basePrice);
 
@@ -747,8 +719,8 @@
                 name,
                 price: basePrice,
                 openPrice,
-                targetDirection: targetDir,
-                targetDate: targetDate || '',
+                targetDirection: null,
+                targetDate: '',
                 history
             });
 
@@ -757,43 +729,10 @@
             showToast(`Added ${ticker}`);
         }
 
-        // Initial Target Direction selector in the Add Stock form
-        function updateNewTargetButtons() {
-            const upBtn = document.getElementById('newTargetUpBtn');
-            const downBtn = document.getElementById('newTargetDownBtn');
-
-            if (newStockTargetDirection === 'up') {
-                upBtn.className = 'new-target-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 bg-emerald-500 text-white shadow-xs transition';
-            } else {
-                upBtn.className = 'new-target-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 text-slate-500 hover:text-emerald-600 hover:bg-emerald-500/10 transition';
-            }
-
-            if (newStockTargetDirection === 'down') {
-                downBtn.className = 'new-target-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 bg-rose-500 text-white shadow-xs transition';
-            } else {
-                downBtn.className = 'new-target-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition';
-            }
-        }
-
-        document.getElementById('newTargetUpBtn').addEventListener('click', () => {
-            newStockTargetDirection = newStockTargetDirection === 'up' ? null : 'up';
-            updateNewTargetButtons();
-        });
-
-        document.getElementById('newTargetDownBtn').addEventListener('click', () => {
-            newStockTargetDirection = newStockTargetDirection === 'down' ? null : 'down';
-            updateNewTargetButtons();
-        });
-
         addStockForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            addStock(tickerInput.value, nameInput.value, priceInput.value, newStockTargetDirection, dateInput.value);
+            addStock(tickerInput.value);
             tickerInput.value = '';
-            nameInput.value = '';
-            priceInput.value = '';
-            dateInput.value = '';
-            newStockTargetDirection = null;
-            updateNewTargetButtons();
         });
 
         // Reset Default Watchlist Modal
