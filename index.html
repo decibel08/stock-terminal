@@ -164,91 +164,22 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'pulsemarket_watchlist_v2';
+        const STORAGE_KEY = 'pulsemarket_watchlist_v3';
         const THEME_KEY = 'pulsemarket_theme_v1';
         const API_KEY_STORAGE = 'pulsemarket_finnhub_key_v1';
         const POLL_INTERVAL_MS = 15000;
 
-        // Helper to format YYYY-MM-DD offset by N days from today
-        function getRelativeDateStr(daysOffset) {
-            const d = new Date();
-            d.setHours(0, 0, 0, 0);
-            d.setDate(d.getDate() + daysOffset);
-            const yyyy = d.getFullYear();
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const dd = String(d.getDate()).padStart(2, '0');
-            return `${yyyy}-${mm}-${dd}`;
-        }
-
-        // Compute highlighting and badge label for a target date
-        function getDateHighlightInfo(dateStr) {
-            if (!dateStr) {
-                return {
-                    label: 'Date',
-                    badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700',
-                    rowTintClass: ''
-                };
-            }
-
-            const parts = dateStr.split('-').map(Number);
-            if (parts.length !== 3) {
-                return {
-                    label: dateStr,
-                    badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
-                    rowTintClass: ''
-                };
-            }
-
-            const target = new Date(parts[0], parts[1] - 1, parts[2]);
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-
-            const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
-            const shortDate = target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
-            if (diffDays >= 0 && diffDays <= 2) {
-                const tag = diffDays === 0 ? 'Today' : (diffDays === 1 ? '1d' : '2d');
-                return {
-                    label: `${shortDate} (${tag})`,
-                    badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/40 font-semibold',
-                    rowTintClass: 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-300/80 dark:border-rose-800/70'
-                };
-            }
-
-            if (diffDays > 2 && diffDays <= 7) {
-                return {
-                    label: `${shortDate} (${diffDays}d)`,
-                    badgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500/40 font-semibold',
-                    rowTintClass: 'bg-amber-50/55 dark:bg-amber-950/20 border-amber-300/80 dark:border-amber-800/70'
-                };
-            }
-
-            if (diffDays < 0) {
-                return {
-                    label: `${shortDate}`,
-                    badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 line-through',
-                    rowTintClass: ''
-                };
-            }
-
-            return {
-                label: shortDate,
-                badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
-                rowTintClass: ''
-            };
-        }
-
         // Create default initial watchlist (no fabricated prices or histories)
         function createDefaultWatchlist() {
             const defaults = [
-                { ticker: 'AAPL', targetDirection: 'up', targetDate: getRelativeDateStr(1) },
-                { ticker: 'NVDA', targetDirection: 'up', targetDate: getRelativeDateStr(5) },
-                { ticker: 'TSLA', targetDirection: 'down', targetDate: getRelativeDateStr(2) },
-                { ticker: 'MSFT', targetDirection: 'up', targetDate: getRelativeDateStr(14) },
-                { ticker: 'AMZN', targetDirection: 'up', targetDate: getRelativeDateStr(6) },
-                { ticker: 'SPY', targetDirection: 'down', targetDate: '' }
+                { ticker: 'AAPL', targetDirection: 'up', thresholdPrice: null },
+                { ticker: 'NVDA', targetDirection: 'up', thresholdPrice: null },
+                { ticker: 'TSLA', targetDirection: 'down', thresholdPrice: null },
+                { ticker: 'MSFT', targetDirection: 'up', thresholdPrice: null },
+                { ticker: 'AMZN', targetDirection: 'up', thresholdPrice: null },
+                { ticker: 'SPY', targetDirection: 'down', thresholdPrice: null }
             ];
-            return defaults.map(({ ticker, targetDirection, targetDate }) => ({
+            return defaults.map(({ ticker, targetDirection, thresholdPrice }) => ({
                 ticker,
                 name: '',
                 price: null,
@@ -256,7 +187,7 @@
                 percentChange: null,
                 lastUpdated: null,
                 targetDirection,
-                targetDate,
+                thresholdPrice,
                 history: []
             }));
         }
@@ -336,7 +267,7 @@
                             percentChange: typeof item.percentChange === 'number' ? item.percentChange : null,
                             lastUpdated: item.lastUpdated || null,
                             targetDirection: item.targetDirection || null,
-                            targetDate: item.targetDate || '',
+                            thresholdPrice: typeof item.thresholdPrice === 'number' && item.thresholdPrice > 0 ? item.thresholdPrice : null,
                             history: Array.isArray(item.history)
                                 ? item.history.filter(v => typeof v === 'number' && v > 0)
                                 : []
@@ -413,14 +344,28 @@
             showToast(`${stock.ticker}: ${label}`);
         }
 
-        // Update Target Date for a stock
-        function updateTargetDate(index, newDate) {
+        // Update or Clear Dollar Threshold Line for a stock
+        function updateThresholdPrice(index, rawValue) {
             const stock = watchlist[index];
             if (!stock) return;
-            stock.targetDate = newDate || '';
+            const trimmed = String(rawValue ?? '').trim();
+            if (!trimmed) {
+                stock.thresholdPrice = null;
+                saveWatchlist();
+                renderWatchlist();
+                showToast(`${stock.ticker} threshold cleared`);
+                return;
+            }
+            const parsed = Number(trimmed);
+            if (!Number.isFinite(parsed) || parsed <= 0) {
+                showToast('Enter a valid positive dollar amount');
+                renderWatchlist();
+                return;
+            }
+            stock.thresholdPrice = Number(parsed.toFixed(2));
             saveWatchlist();
             renderWatchlist();
-            showToast(newDate ? `${stock.ticker} date set` : `${stock.ticker} date cleared`);
+            showToast(`${stock.ticker} line set at $${stock.thresholdPrice.toFixed(2)}`);
         }
 
         // Reorder Stock Array Helper
@@ -442,26 +387,55 @@
             showToast(`Moved ${movedItem.ticker} to #${toIndex + 1}`);
         }
 
-        // Build SVG Sparkline ONLY when >= 2 true Finnhub price points exist
-        function buildSparklineSVG(history, isPositive) {
-            if (!Array.isArray(history) || history.length < 2) {
-                return `<span class="text-[10px] font-mono text-slate-400 dark:text-slate-600" title="Awaiting multiple Finnhub ticks">—</span>`;
+        // Build Daily SVG Graph with optional horizontal dollar threshold line
+        function buildSparklineSVG(history, isPositive, thresholdPrice = null) {
+            const hasHistory = Array.isArray(history) && history.length >= 2;
+            const hasSinglePoint = Array.isArray(history) && history.length === 1;
+            const hasThreshold = typeof thresholdPrice === 'number' && thresholdPrice > 0;
+
+            if (!hasHistory && !hasSinglePoint && !hasThreshold) {
+                return `<span class="text-[10px] font-mono text-slate-400 dark:text-slate-600" title="Awaiting Finnhub quotes">—</span>`;
             }
-            const width = 64;
-            const height = 22;
-            const min = Math.min(...history);
-            const max = Math.max(...history);
+
+            const width = 76;
+            const height = 26;
+            const values = [...(Array.isArray(history) ? history : [])];
+            if (hasThreshold) {
+                values.push(thresholdPrice);
+            }
+
+            const min = Math.min(...values);
+            const max = Math.max(...values);
             const range = max - min || 1;
+            const toY = (val) => height - 4 - ((val - min) / range) * (height - 8);
 
-            const points = history.map((val, idx) => {
-                const x = (idx / (history.length - 1)) * width;
-                const y = height - 3 - ((val - min) / range) * (height - 6);
-                return `${x.toFixed(1)},${y.toFixed(1)}`;
-            }).join(' ');
+            let thresholdLineSVG = '';
+            if (hasThreshold) {
+                const ty = toY(thresholdPrice).toFixed(1);
+                thresholdLineSVG = `
+                    <line
+                        x1="0"
+                        y1="${ty}"
+                        x2="${width}"
+                        y2="${ty}"
+                        stroke="#f59e0b"
+                        stroke-width="1.3"
+                        stroke-dasharray="3,2"
+                    />
+                `;
+            }
 
+            let seriesSVG = '';
             const strokeColor = isPositive === null ? '#64748b' : (isPositive ? '#10b981' : '#f43f5e');
-            return `
-                <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="overflow-visible">
+
+            if (hasHistory) {
+                const points = history.map((val, idx) => {
+                    const x = (idx / (history.length - 1)) * width;
+                    const y = toY(val);
+                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                }).join(' ');
+
+                seriesSVG = `
                     <polyline
                         fill="none"
                         stroke="${strokeColor}"
@@ -470,6 +444,16 @@
                         stroke-linejoin="round"
                         points="${points}"
                     />
+                `;
+            } else if (hasSinglePoint) {
+                const cy = toY(history[0]).toFixed(1);
+                seriesSVG = `<circle cx="${(width / 2).toFixed(1)}" cy="${cy}" r="2.2" fill="${strokeColor}" />`;
+            }
+
+            return `
+                <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="overflow-visible">
+                    ${thresholdLineSVG}
+                    ${seriesSVG}
                 </svg>
             `;
         }
@@ -500,15 +484,13 @@
                 const hasRealQuote = typeof stock.price === 'number' && stock.price > 0;
                 const pct = typeof stock.percentChange === 'number' ? stock.percentChange : null;
                 const isPositive = pct === null ? null : pct >= 0;
-                const dateInfo = getDateHighlightInfo(stock.targetDate);
+                const hasThreshold = typeof stock.thresholdPrice === 'number' && stock.thresholdPrice > 0;
 
                 const row = document.createElement('div');
                 row.dataset.index = index;
                 row.draggable = true;
 
-                const baseBg = dateInfo.rowTintClass
-                    ? dateInfo.rowTintClass
-                    : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800';
+                const baseBg = 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800';
 
                 const borderStyle = index === highlightIndex
                     ? 'ring-2 ring-indigo-500 border-indigo-400 dark:border-indigo-500'
@@ -532,6 +514,10 @@
                         : 'bg-rose-500/10 text-rose-600 dark:text-rose-400');
                 const pctDisplay = pct === null ? '—%' : `${isPositive ? '+' : ''}${pct.toFixed(2)}%`;
 
+                const thresholdWrapperClass = hasThreshold
+                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500/40'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+
                 row.innerHTML = `
                     <!-- Visual Drop Indicator Bars (Top & Bottom) -->
                     <div class="drop-indicator-top hidden absolute -top-1 left-2 right-2 h-1 rounded-full bg-indigo-500 pointer-events-none"></div>
@@ -553,18 +539,7 @@
                             </div>
                         </div>
 
-                        <!-- Center-Left: Compact Target Date -->
-                        <label class="relative inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] cursor-pointer transition shrink-0 ${dateInfo.badgeClass}" title="Click to set target date">
-                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
-                            <span class="font-mono whitespace-nowrap">${dateInfo.label}</span>
-                            <input type="date" value="${stock.targetDate || ''}"
-                                class="row-date-input absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                                aria-label="Target date for ${stock.ticker}">
-                        </label>
-
-                        <!-- Center-Right: Direction Arrows -->
+                        <!-- Direction Arrows -->
                         <div class="flex items-center gap-1 shrink-0">
                             <button type="button"
                                 class="target-up-btn w-7 h-7 rounded-lg flex items-center justify-center transition active:scale-95 ${upActiveClass}"
@@ -586,9 +561,24 @@
                             </button>
                         </div>
 
-                        <!-- True Finnhub Sparkline (Hidden on narrow viewports) -->
-                        <div class="hidden sm:flex items-center justify-center w-16 shrink-0" data-sparkline>
-                            ${buildSparklineSVG(stock.history, isPositive)}
+                        <!-- Daily Graph + Horizontal Dollar Threshold Control -->
+                        <div class="flex flex-col items-center gap-1 shrink-0">
+                            <div class="flex items-center justify-center w-[76px] h-[26px]" data-sparkline>
+                                ${buildSparklineSVG(stock.history, isPositive, stock.thresholdPrice)}
+                            </div>
+                            <div class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono ${thresholdWrapperClass}" title="Set horizontal dollar line on graph">
+                                <span>$</span>
+                                <input type="number" step="0.01" min="0"
+                                    value="${hasThreshold ? stock.thresholdPrice : ''}"
+                                    placeholder="Line"
+                                    aria-label="Dollar threshold line for ${stock.ticker}"
+                                    class="row-threshold-input w-12 bg-transparent focus:outline-none font-mono text-[10px] placeholder:text-slate-400 dark:placeholder:text-slate-500">
+                                ${hasThreshold ? `
+                                    <button type="button" class="clear-threshold-btn text-amber-700 dark:text-amber-300 hover:text-rose-600 dark:hover:text-rose-400 leading-none px-0.5" title="Clear threshold line" aria-label="Clear threshold line">
+                                        ×
+                                    </button>
+                                ` : ''}
+                            </div>
                         </div>
 
                         <!-- Right Cluster: Price + % Change Only + Remove -->
@@ -613,18 +603,35 @@
                     </div>
                 `;
 
-                // Inline Row Date Change Listener & Draggable Guard
-                const rowDateInput = row.querySelector('.row-date-input');
+                // Inline Dollar Threshold Input Listeners & Draggable Guard
+                const thresholdInput = row.querySelector('.row-threshold-input');
                 const disableRowDrag = () => { row.draggable = false; };
                 const enableRowDrag = () => { row.draggable = true; };
 
-                rowDateInput.addEventListener('pointerdown', disableRowDrag);
-                rowDateInput.addEventListener('focus', disableRowDrag);
-                rowDateInput.addEventListener('blur', enableRowDrag);
-                rowDateInput.addEventListener('change', (e) => {
-                    enableRowDrag();
-                    updateTargetDate(index, e.target.value);
+                thresholdInput.addEventListener('pointerdown', disableRowDrag);
+                thresholdInput.addEventListener('focus', disableRowDrag);
+                thresholdInput.addEventListener('blur', enableRowDrag);
+                thresholdInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        thresholdInput.blur();
+                    } else if (e.key === 'Escape') {
+                        thresholdInput.value = hasThreshold ? stock.thresholdPrice : '';
+                        thresholdInput.blur();
+                    }
                 });
+                thresholdInput.addEventListener('change', (e) => {
+                    enableRowDrag();
+                    updateThresholdPrice(index, e.target.value);
+                });
+
+                const clearThresholdBtn = row.querySelector('.clear-threshold-btn');
+                if (clearThresholdBtn) {
+                    clearThresholdBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        updateThresholdPrice(index, '');
+                    });
+                }
 
                 // Target Direction Button Listeners
                 row.querySelector('.target-up-btn').addEventListener('click', (e) => {
@@ -782,7 +789,7 @@
                 percentChange: null,
                 lastUpdated: null,
                 targetDirection: null,
-                targetDate: '',
+                thresholdPrice: null,
                 history: []
             };
 
@@ -933,7 +940,7 @@
 
             if (sparkEl) {
                 const isPositive = typeof stock.percentChange === 'number' ? stock.percentChange >= 0 : null;
-                sparkEl.innerHTML = buildSparklineSVG(stock.history, isPositive);
+                sparkEl.innerHTML = buildSparklineSVG(stock.history, isPositive, stock.thresholdPrice);
             }
         }
 
