@@ -1,12 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PulseMarket — Live Stock Watchlist</title>
-    <!-- Tailwind CSS -->
+    <title>PulseMarket — Reorderable Watchlist</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -18,51 +16,64 @@
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
                         mono: ['JetBrains Mono', 'monospace'],
-                    },
+                    }
                 }
             }
-        };
+        }
     </script>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
 
     <!-- Top Navigation Bar -->
     <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="max-w-3xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
             <!-- Brand -->
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/30">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold shadow-sm shadow-indigo-500/20 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                     </svg>
                 </div>
-                <div>
-                    <h1 class="text-lg font-bold tracking-tight leading-none">PulseMarket</h1>
+                <div class="min-w-0">
+                    <h1 class="text-base font-bold tracking-tight leading-none truncate">PulseMarket</h1>
                     <div class="flex items-center gap-1.5 mt-1">
-                        <span id="liveIndicatorDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span id="liveStatusText" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Live Feed Active</span>
+                        <span id="liveIndicatorDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                        <span id="liveStatusText" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Finnhub Key Required</span>
                     </div>
                 </div>
             </div>
 
             <!-- Controls -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Toggle Simulation Feed -->
-                <button id="toggleFeedBtn" title="Pause or Resume live price ticks"
-                    class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Finnhub API Key Button -->
+                <button id="apiKeyBtn" title="Configure Finnhub API Key"
+                    class="px-2.5 py-2 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition flex items-center gap-1">
+                    <span>🔑</span>
+                    <span id="apiKeyBtnLabel">API Key</span>
+                </button>
+
+                <!-- Manual Refresh -->
+                <button id="refreshBtn" title="Refresh Finnhub quotes now"
+                    class="p-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                    <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+
+                <!-- Toggle Live Feed -->
+                <button id="toggleFeedBtn" title="Pause or Resume Finnhub polling"
+                    class="px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition flex items-center gap-1">
                     <span id="feedBtnIcon">⏸</span>
-                    <span class="hidden sm:inline" id="feedBtnLabel">Pause Feed</span>
+                    <span class="hidden sm:inline" id="feedBtnLabel">Pause</span>
                 </button>
 
                 <!-- Theme Toggle -->
-                <button id="themeToggleBtn" aria-label="Toggle Dark/Light Theme"
-                    class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
-                    <!-- Sun Icon (shown in dark mode) -->
-                    <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button id="themeToggleBtn" aria-label="Toggle color theme"
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                    <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
                     </svg>
-                    <!-- Moon Icon (shown in light mode) -->
-                    <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
                     </svg>
                 </button>
@@ -71,57 +82,63 @@
     </header>
 
     <!-- Main Content Container -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <main class="max-w-3xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
+
+        <!-- Finnhub API Key Setup Banner -->
+        <section id="apiKeySection" class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-indigo-200 dark:border-indigo-800/80 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">Finnhub Live Data Key</div>
+                <a href="https://finnhub.io/register" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline">Get free key ↗</a>
+            </div>
+            <form id="apiKeyForm" class="flex gap-2">
+                <input type="password" id="apiKeyInput" placeholder="Paste your Finnhub API key..."
+                    class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-xs">
+                <button type="submit"
+                    class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shrink-0">
+                    Save Key
+                </button>
+            </form>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Stored locally in your browser. Quotes &amp; sparklines update exclusively from verified Finnhub responses.</p>
+        </section>
 
         <!-- Add Stock Bar -->
-        <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-            <form id="addStockForm" class="flex flex-col sm:flex-row gap-3">
-                <div class="relative flex-1">
-                    <input type="text" id="tickerInput" maxlength="10" placeholder="Ticker symbol (e.g., AAPL, NVDA)..."
-                        class="w-full pl-4 pr-20 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono uppercase text-sm placeholder:normal-case placeholder:font-sans">
-                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">Symbol</span>
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <form id="addStockForm" class="flex gap-2">
+                <div class="relative flex-1 min-w-0">
+                    <input type="text" id="tickerInput" maxlength="10" placeholder="Ticker (e.g. AAPL, NVDA)..."
+                        class="w-full pl-3.5 pr-14 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono uppercase text-sm placeholder:normal-case placeholder:font-sans">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">Symbol</span>
                 </div>
 
                 <button type="submit"
-                    class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+                    class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm shadow-indigo-500/20 transition flex items-center justify-center gap-1.5 shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                     </svg>
-                    <span>Add Stock</span>
+                    <span>Add</span>
                 </button>
             </form>
         </section>
 
         <!-- Watchlist Section -->
-        <section class="space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-                <div class="flex items-center gap-3">
-                    <h2 class="text-base font-semibold">Watchlist</h2>
-                    <button type="button" id="resetDefaultBtn" class="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 underline underline-offset-2 transition">
+        <section class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 px-1">
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-sm font-semibold">Watchlist</h2>
+                    <button type="button" id="resetDefaultBtn" class="text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 underline underline-offset-2 transition">
                         Reset defaults
                     </button>
                 </div>
-                <div id="toastBanner" class="opacity-0 transition-opacity duration-200 text-xs font-medium px-3 py-1.5 rounded-xl bg-indigo-600 text-white self-start sm:self-auto">
-                    Order saved
+                <div id="toastBanner" class="opacity-0 transition-opacity duration-200 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-indigo-600 text-white">
+                    Saved
                 </div>
             </div>
 
-            <!-- Column Headers (Desktop) -->
-            <div class="hidden md:grid md:grid-cols-12 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                <div class="col-span-1">Drag</div>
-                <div class="col-span-3">Asset</div>
-                <div class="col-span-2 text-center">Target Date</div>
-                <div class="col-span-2 text-center">Direction</div>
-                <div class="col-span-1 text-center">Trend</div>
-                <div class="col-span-1 text-right">Price</div>
-                <div class="col-span-2 text-right">Change</div>
-            </div>
-
             <!-- Watchlist Rows Container -->
-            <div id="watchlistContainer" class="space-y-2.5"></div>
+            <div id="watchlistContainer" class="space-y-2"></div>
 
             <!-- Empty State -->
-            <div id="emptyState" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center space-y-2">
+            <div id="emptyState" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-1.5">
                 <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Your watchlist is empty</p>
                 <p class="text-xs text-slate-400">Add a ticker symbol above or reset defaults to get started.</p>
             </div>
@@ -129,112 +146,99 @@
     </main>
 
     <!-- Confirmation Modal for Reset Defaults -->
-    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
-            <h3 class="text-base font-semibold">Reset Watchlist?</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">This will replace your current stocks and custom order with the default watchlist.</p>
+            <h3 class="text-base font-bold">Reset Watchlist?</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                This will restore the default tickers and clear your custom order.
+            </p>
             <div class="flex items-center justify-end gap-2">
-                <button type="button" id="cancelResetBtn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">Cancel</button>
-                <button type="button" id="confirmResetBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Reset</button>
+                <button id="cancelResetBtn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+                    Cancel
+                </button>
+                <button id="confirmResetBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">
+                    Reset
+                </button>
             </div>
         </div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'pulsemarket_watchlist_v1';
+        const STORAGE_KEY = 'pulsemarket_watchlist_v2';
         const THEME_KEY = 'pulsemarket_theme_v1';
-
-        const KNOWN_STOCKS = {
-            AAPL: { name: 'Apple Inc.', price: 228.50 },
-            NVDA: { name: 'NVIDIA Corp.', price: 138.20 },
-            TSLA: { name: 'Tesla, Inc.', price: 254.80 },
-            MSFT: { name: 'Microsoft Corp.', price: 426.40 },
-            AMZN: { name: 'Amazon.com, Inc.', price: 207.15 },
-            SPY:  { name: 'SPDR S&P 500 ETF', price: 589.30 },
-            GOOGL:{ name: 'Alphabet Inc.', price: 176.90 },
-            META: { name: 'Meta Platforms', price: 582.10 },
-            AMD:  { name: 'Advanced Micro Devices', price: 144.60 },
-            NFLX: { name: 'Netflix, Inc.', price: 825.00 }
-        };
-
-        // Generate realistic initial sparkline history around a base price
-        function generateHistory(basePrice, points = 20) {
-            const history = [];
-            let current = basePrice * (0.985 + Math.random() * 0.03);
-            for (let i = 0; i < points - 1; i++) {
-                history.push(Number(current.toFixed(2)));
-                current = Math.max(1, current * (1 + (Math.random() - 0.5) * 0.012));
-            }
-            history.push(Number(basePrice.toFixed(2)));
-            return history;
-        }
+        const API_KEY_STORAGE = 'pulsemarket_finnhub_key_v1';
+        const POLL_INTERVAL_MS = 15000;
 
         // Helper to format YYYY-MM-DD offset by N days from today
         function getRelativeDateStr(daysOffset) {
             const d = new Date();
             d.setHours(0, 0, 0, 0);
             d.setDate(d.getDate() + daysOffset);
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
         }
 
-        // Evaluate date proximity and return styling/label metadata
+        // Compute highlighting and badge label for a target date
         function getDateHighlightInfo(dateStr) {
             if (!dateStr) {
                 return {
-                    status: 'none',
-                    label: 'Set date',
-                    badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300',
+                    label: 'Date',
+                    badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700',
                     rowTintClass: ''
                 };
             }
 
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const target = new Date(y, m - 1, d);
-            target.setHours(0, 0, 0, 0);
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length !== 3) {
+                return {
+                    label: dateStr,
+                    badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+                    rowTintClass: ''
+                };
+            }
 
+            const target = new Date(parts[0], parts[1] - 1, parts[2]);
             const today = new Date();
             today.setHours(0, 0, 0, 0);
 
             const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
-            const formatted = target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            const shortDate = target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+            if (diffDays >= 0 && diffDays <= 2) {
+                const tag = diffDays === 0 ? 'Today' : (diffDays === 1 ? '1d' : '2d');
+                return {
+                    label: `${shortDate} (${tag})`,
+                    badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/40 font-semibold',
+                    rowTintClass: 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-300/80 dark:border-rose-800/70'
+                };
+            }
+
+            if (diffDays > 2 && diffDays <= 7) {
+                return {
+                    label: `${shortDate} (${diffDays}d)`,
+                    badgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500/40 font-semibold',
+                    rowTintClass: 'bg-amber-50/55 dark:bg-amber-950/20 border-amber-300/80 dark:border-amber-800/70'
+                };
+            }
 
             if (diffDays < 0) {
                 return {
-                    status: 'past',
-                    label: `${formatted} (Past)`,
-                    badgeClass: 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 line-through',
+                    label: `${shortDate}`,
+                    badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 line-through',
                     rowTintClass: ''
                 };
             }
-            if (diffDays <= 2) {
-                const sub = diffDays === 0 ? 'Today' : diffDays === 1 ? '1d' : '2d';
-                return {
-                    status: 'urgent',
-                    label: `${formatted} (${sub})`,
-                    badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/50 font-bold',
-                    rowTintClass: 'bg-rose-50/60 dark:bg-rose-950/25 border-rose-300 dark:border-rose-800/80'
-                };
-            }
-            if (diffDays <= 7) {
-                return {
-                    status: 'soon',
-                    label: `${formatted} (${diffDays}d)`,
-                    badgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500/50 font-semibold',
-                    rowTintClass: 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/70'
-                };
-            }
+
             return {
-                status: 'normal',
-                label: formatted,
-                badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+                label: shortDate,
+                badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
                 rowTintClass: ''
             };
         }
 
-        // Create default initial watchlist
+        // Create default initial watchlist (no fabricated prices or histories)
         function createDefaultWatchlist() {
             const defaults = [
                 { ticker: 'AAPL', targetDirection: 'up', targetDate: getRelativeDateStr(1) },
@@ -244,26 +248,25 @@
                 { ticker: 'AMZN', targetDirection: 'up', targetDate: getRelativeDateStr(6) },
                 { ticker: 'SPY', targetDirection: 'down', targetDate: '' }
             ];
-            return defaults.map(({ ticker, targetDirection, targetDate }) => {
-                const info = KNOWN_STOCKS[ticker];
-                const openPrice = Number((info.price * (0.985 + Math.random() * 0.03)).toFixed(2));
-                const history = generateHistory(info.price);
-                return {
-                    ticker,
-                    name: info.name,
-                    price: info.price,
-                    openPrice: openPrice,
-                    targetDirection, // 'up' | 'down' | null
-                    targetDate,      // 'YYYY-MM-DD' | ''
-                    history
-                };
-            });
+            return defaults.map(({ ticker, targetDirection, targetDate }) => ({
+                ticker,
+                name: '',
+                price: null,
+                prevClose: null,
+                percentChange: null,
+                lastUpdated: null,
+                targetDirection,
+                targetDate,
+                history: []
+            }));
         }
 
         // Application State
         let watchlist = [];
+        let finnhubApiKey = '';
         let isLive = true;
-        let tickInterval = null;
+        let pollInterval = null;
+        let isFetching = false;
         let draggedIndex = null;
         let toastTimeout = null;
 
@@ -275,16 +278,21 @@
         const toastBanner = document.getElementById('toastBanner');
         const themeToggleBtn = document.getElementById('themeToggleBtn');
         const toggleFeedBtn = document.getElementById('toggleFeedBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const refreshIcon = document.getElementById('refreshIcon');
+        const apiKeyBtn = document.getElementById('apiKeyBtn');
+        const apiKeySection = document.getElementById('apiKeySection');
+        const apiKeyForm = document.getElementById('apiKeyForm');
+        const apiKeyInput = document.getElementById('apiKeyInput');
         const confirmModal = document.getElementById('confirmModal');
 
         // Initialize Theme
         function initTheme() {
             const savedTheme = localStorage.getItem(THEME_KEY);
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                document.documentElement.classList.add('dark');
-            } else {
+            if (savedTheme === 'light') {
                 document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
             }
         }
 
@@ -293,7 +301,7 @@
             localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
         });
 
-        // Show subtle feedback toast
+        // Toast Feedback Helper
         function showToast(message) {
             toastBanner.textContent = message;
             toastBanner.classList.remove('opacity-0');
@@ -302,7 +310,15 @@
             toastTimeout = setTimeout(() => {
                 toastBanner.classList.remove('opacity-100');
                 toastBanner.classList.add('opacity-0');
-            }, 2000);
+            }, 2200);
+        }
+
+        // Update Connection Status Indicator
+        function updateFeedStatusUI(stateText, colorClass) {
+            const dot = document.getElementById('liveIndicatorDot');
+            const statusText = document.getElementById('liveStatusText');
+            dot.className = `w-2 h-2 rounded-full shrink-0 ${colorClass}`;
+            statusText.textContent = stateText;
         }
 
         // Load & Save Watchlist from localStorage
@@ -312,7 +328,19 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed)) {
-                        watchlist = parsed;
+                        watchlist = parsed.map(item => ({
+                            ticker: item.ticker,
+                            name: item.name || '',
+                            price: typeof item.price === 'number' && item.price > 0 ? item.price : null,
+                            prevClose: typeof item.prevClose === 'number' && item.prevClose > 0 ? item.prevClose : null,
+                            percentChange: typeof item.percentChange === 'number' ? item.percentChange : null,
+                            lastUpdated: item.lastUpdated || null,
+                            targetDirection: item.targetDirection || null,
+                            targetDate: item.targetDate || '',
+                            history: Array.isArray(item.history)
+                                ? item.history.filter(v => typeof v === 'number' && v > 0)
+                                : []
+                        }));
                         return;
                     }
                 }
@@ -331,25 +359,71 @@
             }
         }
 
+        // Initialize Finnhub API Key State
+        function initApiKey() {
+            finnhubApiKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+            if (finnhubApiKey) {
+                apiKeyInput.value = finnhubApiKey;
+                apiKeySection.classList.add('hidden');
+                document.getElementById('apiKeyBtnLabel').textContent = 'Key ✓';
+                updateFeedStatusUI('Connecting to Finnhub...', 'bg-emerald-500 animate-pulse');
+            } else {
+                apiKeySection.classList.remove('hidden');
+                document.getElementById('apiKeyBtnLabel').textContent = 'API Key';
+                updateFeedStatusUI('Finnhub Key Required', 'bg-amber-500');
+            }
+        }
+
+        apiKeyBtn.addEventListener('click', () => {
+            apiKeySection.classList.toggle('hidden');
+            if (!apiKeySection.classList.contains('hidden')) {
+                apiKeyInput.focus();
+            }
+        });
+
+        apiKeyForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const key = apiKeyInput.value.trim();
+            if (!key) {
+                localStorage.removeItem(API_KEY_STORAGE);
+                finnhubApiKey = '';
+                document.getElementById('apiKeyBtnLabel').textContent = 'API Key';
+                updateFeedStatusUI('Finnhub Key Required', 'bg-amber-500');
+                showToast('API key cleared');
+                return;
+            }
+            finnhubApiKey = key;
+            localStorage.setItem(API_KEY_STORAGE, key);
+            apiKeySection.classList.add('hidden');
+            document.getElementById('apiKeyBtnLabel').textContent = 'Key ✓';
+            showToast('Finnhub API key saved');
+            fetchAllFinnhubData(true);
+        });
+
         // Toggle Target Direction ('up' | 'down' | null) for a stock
         function toggleTargetDirection(index, direction) {
             const stock = watchlist[index];
             if (!stock) return;
-
-            if (stock.targetDirection === direction) {
-                stock.targetDirection = null;
-                showToast(`Cleared target for ${stock.ticker}`);
-            } else {
-                stock.targetDirection = direction;
-                const label = direction === 'up' ? 'Hoping UP ▲' : 'Hoping DOWN ▼';
-                showToast(`${stock.ticker}: ${label}`);
-            }
-
+            stock.targetDirection = stock.targetDirection === direction ? null : direction;
             saveWatchlist();
             renderWatchlist();
+            const label = stock.targetDirection === 'up'
+                ? 'Hoping UP ▲'
+                : (stock.targetDirection === 'down' ? 'Hoping DOWN ▼' : 'Target cleared');
+            showToast(`${stock.ticker}: ${label}`);
         }
 
-        // Reorder Helper (used by Drag & Drop)
+        // Update Target Date for a stock
+        function updateTargetDate(index, newDate) {
+            const stock = watchlist[index];
+            if (!stock) return;
+            stock.targetDate = newDate || '';
+            saveWatchlist();
+            renderWatchlist();
+            showToast(newDate ? `${stock.ticker} date set` : `${stock.ticker} date cleared`);
+        }
+
+        // Reorder Stock Array Helper
         function moveStock(fromIndex, toIndex) {
             if (
                 fromIndex === toIndex ||
@@ -360,6 +434,7 @@
             ) {
                 return;
             }
+
             const [movedItem] = watchlist.splice(fromIndex, 1);
             watchlist.splice(toIndex, 0, movedItem);
             saveWatchlist();
@@ -367,11 +442,13 @@
             showToast(`Moved ${movedItem.ticker} to #${toIndex + 1}`);
         }
 
-        // Build SVG Sparkline for a stock's price history
+        // Build SVG Sparkline ONLY when >= 2 true Finnhub price points exist
         function buildSparklineSVG(history, isPositive) {
-            if (!history || history.length < 2) return '';
-            const width = 96;
-            const height = 28;
+            if (!Array.isArray(history) || history.length < 2) {
+                return `<span class="text-[10px] font-mono text-slate-400 dark:text-slate-600" title="Awaiting multiple Finnhub ticks">—</span>`;
+            }
+            const width = 64;
+            const height = 22;
             const min = Math.min(...history);
             const max = Math.max(...history);
             const range = max - min || 1;
@@ -382,13 +459,13 @@
                 return `${x.toFixed(1)},${y.toFixed(1)}`;
             }).join(' ');
 
-            const strokeColor = isPositive ? '#10b981' : '#f43f5e';
+            const strokeColor = isPositive === null ? '#64748b' : (isPositive ? '#10b981' : '#f43f5e');
             return `
                 <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="overflow-visible">
                     <polyline
                         fill="none"
                         stroke="${strokeColor}"
-                        stroke-width="2"
+                        stroke-width="1.8"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         points="${points}"
@@ -402,13 +479,13 @@
             document.querySelectorAll('.stock-row').forEach(row => {
                 row.classList.remove('opacity-40', 'scale-[0.99]');
                 const topBar = row.querySelector('.drop-indicator-top');
-                const bottomBar = row.querySelector('.drop-indicator-bottom');
+                const botBar = row.querySelector('.drop-indicator-bottom');
                 if (topBar) topBar.classList.add('hidden');
-                if (bottomBar) bottomBar.classList.add('hidden');
+                if (botBar) botBar.classList.add('hidden');
             });
         }
 
-        // Render Full Watchlist
+        // Render Entire Watchlist
         function renderWatchlist(highlightIndex = -1) {
             watchlistContainer.innerHTML = '';
 
@@ -420,9 +497,9 @@
             }
 
             watchlist.forEach((stock, index) => {
-                const diff = stock.price - stock.openPrice;
-                const pct = (diff / stock.openPrice) * 100;
-                const isPositive = diff >= 0;
+                const hasRealQuote = typeof stock.price === 'number' && stock.price > 0;
+                const pct = typeof stock.percentChange === 'number' ? stock.percentChange : null;
+                const isPositive = pct === null ? null : pct >= 0;
                 const dateInfo = getDateHighlightInfo(stock.targetDate);
 
                 const row = document.createElement('div');
@@ -437,103 +514,98 @@
                     ? 'ring-2 ring-indigo-500 border-indigo-400 dark:border-indigo-500'
                     : '';
 
-                row.className = `stock-row group relative rounded-2xl p-3.5 sm:px-4 sm:py-3.5 border ${baseBg} ${borderStyle} shadow-xs hover:shadow-md transition-all duration-150 select-none`;
+                row.className = `stock-row group relative rounded-xl px-2.5 py-2.5 sm:px-3.5 sm:py-3 border ${baseBg} ${borderStyle} shadow-xs hover:shadow-md transition-all duration-150 select-none`;
 
                 const upActiveClass = stock.targetDirection === 'up'
-                    ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30 ring-1 ring-emerald-500'
+                    ? 'bg-emerald-500 text-white shadow-xs ring-1 ring-emerald-500'
                     : 'bg-slate-100 dark:bg-slate-800 text-emerald-600/70 dark:text-emerald-400/70 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400';
 
                 const downActiveClass = stock.targetDirection === 'down'
-                    ? 'bg-rose-500 text-white shadow-sm shadow-rose-500/30 ring-1 ring-rose-500'
+                    ? 'bg-rose-500 text-white shadow-xs ring-1 ring-rose-500'
                     : 'bg-slate-100 dark:bg-slate-800 text-rose-600/70 dark:text-rose-400/70 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400';
+
+                const priceDisplay = hasRealQuote ? `$${stock.price.toFixed(2)}` : '—';
+                const pctBadgeClass = pct === null
+                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
+                    : (isPositive
+                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400');
+                const pctDisplay = pct === null ? '—%' : `${isPositive ? '+' : ''}${pct.toFixed(2)}%`;
 
                 row.innerHTML = `
                     <!-- Visual Drop Indicator Bars (Top & Bottom) -->
-                    <div class="drop-indicator-top hidden absolute -top-1.5 left-3 right-3 h-1 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50 pointer-events-none"></div>
-                    <div class="drop-indicator-bottom hidden absolute -bottom-1.5 left-3 right-3 h-1 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50 pointer-events-none"></div>
+                    <div class="drop-indicator-top hidden absolute -top-1 left-2 right-2 h-1 rounded-full bg-indigo-500 pointer-events-none"></div>
+                    <div class="drop-indicator-bottom hidden absolute -bottom-1 left-2 right-2 h-1 rounded-full bg-indigo-500 pointer-events-none"></div>
 
-                    <div class="grid grid-cols-12 items-center gap-2 sm:gap-2.5">
-                        <!-- Drag Handle & Rank -->
-                        <div class="col-span-2 sm:col-span-1 flex items-center gap-1.5">
-                            <div class="drag-handle cursor-grab active:cursor-grabbing p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition touch-none"
+                    <!-- Minimal-Width Compact Row Layout -->
+                    <div class="flex items-center justify-between gap-1.5 sm:gap-2.5">
+                        <!-- Left Cluster: Drag Handle + Ticker/Company -->
+                        <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                            <div class="drag-handle cursor-grab active:cursor-grabbing p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition touch-none shrink-0"
                                  title="Drag to reorder">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                                     <path d="M7 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm6-12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/>
                                 </svg>
                             </div>
-                            <span class="hidden lg:inline-block text-xs font-mono text-slate-400 dark:text-slate-500">#${index + 1}</span>
+                            <div class="min-w-0">
+                                <div class="font-mono font-bold text-xs sm:text-sm tracking-tight truncate">${stock.ticker}</div>
+                                <p data-name class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${stock.name || 'Awaiting feed'}</p>
+                            </div>
                         </div>
 
-                        <!-- Ticker & Company Name -->
-                        <div class="col-span-4 sm:col-span-3 min-w-0">
-                            <div class="font-mono font-bold text-sm sm:text-base tracking-tight truncate">${stock.ticker}</div>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${stock.name}</p>
-                        </div>
+                        <!-- Center-Left: Compact Target Date -->
+                        <label class="relative inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] cursor-pointer transition shrink-0 ${dateInfo.badgeClass}" title="Click to set target date">
+                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            <span class="font-mono whitespace-nowrap">${dateInfo.label}</span>
+                            <input type="date" value="${stock.targetDate || ''}"
+                                class="row-date-input absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                aria-label="Target date for ${stock.ticker}">
+                        </label>
 
-                        <!-- Target Date with <=2d (Rose) and <=7d (Amber) Highlighting -->
-                        <div class="col-span-6 sm:col-span-2 flex items-center justify-end sm:justify-center">
-                            <label class="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs cursor-pointer transition ${dateInfo.badgeClass}" title="Click to change target date">
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                </svg>
-                                <span class="font-mono whitespace-nowrap">${dateInfo.label}</span>
-                                <input type="date" value="${stock.targetDate || ''}"
-                                    class="row-date-input absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                                    aria-label="Target date for ${stock.ticker}">
-                            </label>
-                        </div>
-
-                        <!-- Target Direction Arrows (Green Up / Red Down Sentiment) -->
-                        <div class="col-span-4 sm:col-span-2 flex items-center justify-start sm:justify-center gap-1.5">
+                        <!-- Center-Right: Direction Arrows -->
+                        <div class="flex items-center gap-1 shrink-0">
                             <button type="button"
-                                class="target-up-btn w-8 h-8 rounded-xl flex items-center justify-center transition active:scale-95 ${upActiveClass}"
+                                class="target-up-btn w-7 h-7 rounded-lg flex items-center justify-center transition active:scale-95 ${upActiveClass}"
                                 aria-label="Hope ${stock.ticker} moves up"
                                 aria-pressed="${stock.targetDirection === 'up'}"
                                 title="Hoping stock moves UP">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M10 3a.75.75 0 01.55.24l3.25 3.5a.75.75 0 11-1.1 1.02L10.75 5.69V16a.75.75 0 01-1.5 0V5.69L7.3 7.76a.75.75 0 01-1.1-1.02l3.25-3.5A.75.75 0 0110 3z" clip-rule="evenodd"/>
                                 </svg>
                             </button>
                             <button type="button"
-                                class="target-down-btn w-8 h-8 rounded-xl flex items-center justify-center transition active:scale-95 ${downActiveClass}"
+                                class="target-down-btn w-7 h-7 rounded-lg flex items-center justify-center transition active:scale-95 ${downActiveClass}"
                                 aria-label="Hope ${stock.ticker} moves down"
                                 aria-pressed="${stock.targetDirection === 'down'}"
                                 title="Hoping stock moves DOWN">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M10 17a.75.75 0 01-.55-.24l-3.25-3.5a.75.75 0 111.1-1.02l1.95 2.07V4a.75.75 0 011.5 0v10.31l1.95-2.07a.75.75 0 111.1 1.02l-3.25 3.5A.75.75 0 0110 17z" clip-rule="evenodd"/>
                                 </svg>
                             </button>
                         </div>
 
-                        <!-- Sparkline Chart (Hidden on smallest screens, shown md+) -->
-                        <div class="hidden md:flex md:col-span-1 justify-center items-center" data-sparkline>
+                        <!-- True Finnhub Sparkline (Hidden on narrow viewports) -->
+                        <div class="hidden sm:flex items-center justify-center w-16 shrink-0" data-sparkline>
                             ${buildSparklineSVG(stock.history, isPositive)}
                         </div>
 
-                        <!-- Current Price -->
-                        <div class="col-span-4 sm:col-span-1 text-right">
-                            <div data-price class="font-mono font-semibold text-sm sm:text-base transition-colors duration-300">
-                                $${stock.price.toFixed(2)}
-                            </div>
-                        </div>
-
-                        <!-- Percentage Badge & Delete Button -->
-                        <div class="col-span-4 sm:col-span-2 flex items-center justify-end gap-1.5 sm:gap-2">
-                            <div class="text-right">
-                                <span data-badge class="inline-block font-mono text-xs font-semibold px-2 py-1 rounded-lg ${isPositive
-                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
-                                    ${isPositive ? '+' : ''}${pct.toFixed(2)}%
-                                </span>
-                                <div data-diff class="text-[10px] font-mono mt-0.5 ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
-                                    ${isPositive ? '+' : ''}${diff.toFixed(2)}
+                        <!-- Right Cluster: Price + % Change Only + Remove -->
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="text-right min-w-[64px]">
+                                <div data-price class="font-mono font-semibold text-xs sm:text-sm leading-tight transition-colors duration-300">
+                                    ${priceDisplay}
                                 </div>
+                                <span data-badge class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded-md mt-0.5 ${pctBadgeClass}">
+                                    ${pctDisplay}
+                                </span>
                             </div>
                             <button type="button"
-                                class="remove-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-950/50 transition"
+                                class="remove-btn p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-950/50 transition"
                                 aria-label="Remove ${stock.ticker}"
                                 title="Remove stock">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                                 </svg>
                             </button>
@@ -541,32 +613,17 @@
                     </div>
                 `;
 
-                // Inline Row Date Change Listener
+                // Inline Row Date Change Listener & Draggable Guard
                 const rowDateInput = row.querySelector('.row-date-input');
-                rowDateInput.addEventListener('pointerdown', (e) => {
-                    e.stopPropagation();
-                    row.draggable = false;
-                });
-                rowDateInput.addEventListener('focus', () => {
-                    row.draggable = false;
-                });
-                rowDateInput.addEventListener('blur', () => {
-                    row.draggable = true;
-                });
-                rowDateInput.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    row.draggable = false;
-                    if (typeof rowDateInput.showPicker === 'function') {
-                        try { rowDateInput.showPicker(); } catch (_) {}
-                    }
-                });
+                const disableRowDrag = () => { row.draggable = false; };
+                const enableRowDrag = () => { row.draggable = true; };
+
+                rowDateInput.addEventListener('pointerdown', disableRowDrag);
+                rowDateInput.addEventListener('focus', disableRowDrag);
+                rowDateInput.addEventListener('blur', enableRowDrag);
                 rowDateInput.addEventListener('change', (e) => {
-                    e.stopPropagation();
-                    row.draggable = true;
-                    watchlist[index].targetDate = e.target.value;
-                    saveWatchlist();
-                    renderWatchlist(index);
-                    showToast(e.target.value ? `Updated ${stock.ticker} date` : `Cleared ${stock.ticker} date`);
+                    enableRowDrag();
+                    updateTargetDate(index, e.target.value);
                 });
 
                 // Target Direction Button Listeners
@@ -574,13 +631,12 @@
                     e.stopPropagation();
                     toggleTargetDirection(index, 'up');
                 });
-
                 row.querySelector('.target-down-btn').addEventListener('click', (e) => {
                     e.stopPropagation();
                     toggleTargetDirection(index, 'down');
                 });
 
-                // Delete Button Listener
+                // Remove Button Listener
                 row.querySelector('.remove-btn').addEventListener('click', (e) => {
                     e.stopPropagation();
                     const removed = watchlist.splice(index, 1)[0];
@@ -589,16 +645,18 @@
                     showToast(`Removed ${removed.ticker}`);
                 });
 
-                // --- Desktop HTML5 Drag-and-Drop Events ---
+                // Desktop Drag and Drop Listeners
                 row.addEventListener('dragstart', (e) => {
-                    if (e.target.closest('input, button, label')) {
+                    if (e.target.closest('button, input, label')) {
                         e.preventDefault();
                         return;
                     }
                     draggedIndex = index;
-                    row.classList.add('opacity-40', 'scale-[0.99]');
                     e.dataTransfer.effectAllowed = 'move';
                     e.dataTransfer.setData('text/plain', String(index));
+                    requestAnimationFrame(() => {
+                        row.classList.add('opacity-40', 'scale-[0.99]');
+                    });
                 });
 
                 row.addEventListener('dragover', (e) => {
@@ -606,14 +664,18 @@
                     e.dataTransfer.dropEffect = 'move';
                     if (draggedIndex === null || draggedIndex === index) return;
 
-                    clearDropIndicators();
-                    const draggedRow = watchlistContainer.children[draggedIndex];
-                    if (draggedRow) draggedRow.classList.add('opacity-40');
-
                     const rect = row.getBoundingClientRect();
-                    const isBelowMidpoint = (e.clientY - rect.top) > rect.height / 2;
-                    row.querySelector(isBelowMidpoint ? '.drop-indicator-bottom' : '.drop-indicator-top')
-                        .classList.remove('hidden');
+                    const midY = rect.top + rect.height / 2;
+                    const topBar = row.querySelector('.drop-indicator-top');
+                    const botBar = row.querySelector('.drop-indicator-bottom');
+
+                    if (e.clientY < midY) {
+                        topBar.classList.remove('hidden');
+                        botBar.classList.add('hidden');
+                    } else {
+                        botBar.classList.remove('hidden');
+                        topBar.classList.add('hidden');
+                    }
                 });
 
                 row.addEventListener('dragleave', () => {
@@ -623,22 +685,21 @@
 
                 row.addEventListener('drop', (e) => {
                     e.preventDefault();
-                    if (draggedIndex === null || draggedIndex === index) {
-                        clearDropIndicators();
+                    const fromIdx = draggedIndex;
+                    clearDropIndicators();
+                    if (fromIdx === null || fromIdx === index) {
+                        draggedIndex = null;
                         return;
                     }
 
                     const rect = row.getBoundingClientRect();
-                    const isBelowMidpoint = (e.clientY - rect.top) > rect.height / 2;
-                    let targetIndex = isBelowMidpoint ? index + 1 : index;
-                    if (draggedIndex < targetIndex) {
-                        targetIndex -= 1;
+                    const insertAfter = e.clientY >= rect.top + rect.height / 2;
+                    let targetIdx = insertAfter ? index + 1 : index;
+                    if (fromIdx < targetIdx) {
+                        targetIdx -= 1;
                     }
-
-                    const fromIdx = draggedIndex;
                     draggedIndex = null;
-                    clearDropIndicators();
-                    moveStock(fromIdx, targetIndex);
+                    moveStock(fromIdx, targetIdx);
                 });
 
                 row.addEventListener('dragend', () => {
@@ -646,51 +707,56 @@
                     clearDropIndicators();
                 });
 
-                // --- Touch Drag-and-Drop Support for Mobile / Tablet ---
+                // Mobile & Tablet Touch Drag Reordering on Handle
                 const handle = row.querySelector('.drag-handle');
                 handle.addEventListener('touchstart', () => {
                     draggedIndex = index;
-                    row.classList.add('opacity-40', 'scale-[0.99]');
+                    row.classList.add('opacity-60', 'ring-2', 'ring-indigo-500');
                 }, { passive: true });
 
                 handle.addEventListener('touchmove', (e) => {
                     if (draggedIndex === null) return;
                     e.preventDefault();
                     const touch = e.touches[0];
-                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
-                    const targetRow = targetEl ? targetEl.closest('.stock-row') : null;
+                    const rows = Array.from(watchlistContainer.querySelectorAll('.stock-row'));
+                    rows.forEach((r, idx) => {
+                        const topBar = r.querySelector('.drop-indicator-top');
+                        const botBar = r.querySelector('.drop-indicator-bottom');
+                        topBar.classList.add('hidden');
+                        botBar.classList.add('hidden');
 
-                    clearDropIndicators();
-                    const draggedRow = watchlistContainer.children[draggedIndex];
-                    if (draggedRow) draggedRow.classList.add('opacity-40');
-
-                    if (targetRow && Number(targetRow.dataset.index) !== draggedIndex) {
-                        const rect = targetRow.getBoundingClientRect();
-                        const isBelow = (touch.clientY - rect.top) > rect.height / 2;
-                        targetRow.querySelector(isBelow ? '.drop-indicator-bottom' : '.drop-indicator-top')
-                            .classList.remove('hidden');
-                    }
+                        const rect = r.getBoundingClientRect();
+                        if (touch.clientY >= rect.top && touch.clientY <= rect.bottom && idx !== draggedIndex) {
+                            if (touch.clientY < rect.top + rect.height / 2) {
+                                topBar.classList.remove('hidden');
+                            } else {
+                                botBar.classList.remove('hidden');
+                            }
+                        }
+                    });
                 }, { passive: false });
 
                 handle.addEventListener('touchend', (e) => {
                     if (draggedIndex === null) return;
                     const touch = e.changedTouches[0];
-                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
-                    const targetRow = targetEl ? targetEl.closest('.stock-row') : null;
+                    const rows = Array.from(watchlistContainer.querySelectorAll('.stock-row'));
+                    let targetIdx = draggedIndex;
+
+                    rows.forEach((r, idx) => {
+                        const rect = r.getBoundingClientRect();
+                        if (touch.clientY >= rect.top && touch.clientY <= rect.bottom && idx !== draggedIndex) {
+                            const insertAfter = touch.clientY >= rect.top + rect.height / 2;
+                            targetIdx = insertAfter ? idx + 1 : idx;
+                            if (draggedIndex < targetIdx) targetIdx -= 1;
+                        }
+                    });
 
                     const fromIdx = draggedIndex;
                     draggedIndex = null;
                     clearDropIndicators();
-
-                    if (targetRow) {
-                        const overIndex = Number(targetRow.dataset.index);
-                        if (!isNaN(overIndex) && overIndex !== fromIdx) {
-                            const rect = targetRow.getBoundingClientRect();
-                            const isBelow = (touch.clientY - rect.top) > rect.height / 2;
-                            let toIdx = isBelow ? overIndex + 1 : overIndex;
-                            if (fromIdx < toIdx) toIdx -= 1;
-                            moveStock(fromIdx, toIdx);
-                        }
+                    row.classList.remove('ring-2', 'ring-indigo-500');
+                    if (fromIdx !== targetIdx) {
+                        moveStock(fromIdx, targetIdx);
                     }
                 });
 
@@ -698,9 +764,9 @@
             });
         }
 
-        // Add New Stock Handler
+        // Add New Stock Handler (No fabricated numbers—fetches true Finnhub quote immediately)
         function addStock(rawTicker) {
-            const ticker = rawTicker.trim().toUpperCase();
+            const ticker = rawTicker.trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
             if (!ticker) return;
 
             if (watchlist.some(s => s.ticker === ticker)) {
@@ -708,34 +774,41 @@
                 return;
             }
 
-            const preset = KNOWN_STOCKS[ticker];
-            const basePrice = preset ? preset.price : Number((25 + Math.random() * 450).toFixed(2));
-            const name = preset ? preset.name : `${ticker} Holdings`;
-            const openPrice = Number((basePrice * (0.985 + Math.random() * 0.03)).toFixed(2));
-            const history = generateHistory(basePrice);
-
-            watchlist.push({
+            const newItem = {
                 ticker,
-                name,
-                price: basePrice,
-                openPrice,
+                name: '',
+                price: null,
+                prevClose: null,
+                percentChange: null,
+                lastUpdated: null,
                 targetDirection: null,
                 targetDate: '',
-                history
-            });
+                history: []
+            };
 
+            watchlist.push(newItem);
             saveWatchlist();
             renderWatchlist(watchlist.length - 1);
             showToast(`Added ${ticker}`);
+
+            if (finnhubApiKey) {
+                fetchSingleStockFromFinnhub(newItem);
+            }
         }
 
         addStockForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            addStock(tickerInput.value);
+            const val = tickerInput.value;
+            if (!val.trim()) {
+                tickerInput.focus();
+                showToast('Please enter a ticker symbol');
+                return;
+            }
+            addStock(val);
             tickerInput.value = '';
         });
 
-        // Reset Default Watchlist Modal
+        // Reset Default Watchlist Modal Controls
         document.getElementById('resetDefaultBtn').addEventListener('click', () => {
             confirmModal.classList.remove('hidden');
             confirmModal.classList.add('flex');
@@ -753,95 +826,192 @@
             confirmModal.classList.add('hidden');
             confirmModal.classList.remove('flex');
             showToast('Default watchlist restored');
+            if (finnhubApiKey) {
+                fetchAllFinnhubData(true);
+            }
         });
 
-        // Simulated Live Market Price Ticks (Updates in-place without disrupting drag state)
-        function simulateMarketTick() {
-            if (!isLive || draggedIndex !== null || watchlist.length === 0) return;
+        // Fetch Company Profile & Live Quote for a single stock from Finnhub
+        async function fetchSingleStockFromFinnhub(stock) {
+            if (!finnhubApiKey) return false;
+            const encodedTicker = encodeURIComponent(stock.ticker);
+            const encodedKey = encodeURIComponent(finnhubApiKey);
 
-            const rows = watchlistContainer.querySelectorAll('.stock-row');
+            try {
+                const quotePromise = fetch(`https://finnhub.io/api/v1/quote?symbol=${encodedTicker}&token=${encodedKey}`);
+                const profilePromise = !stock.name
+                    ? fetch(`https://finnhub.io/api/v1/stock/profile2?symbol=${encodedTicker}&token=${encodedKey}`)
+                    : Promise.resolve(null);
 
-            watchlist.forEach((stock, idx) => {
-                if (Math.random() > 0.65) return;
+                const [quoteRes, profileRes] = await Promise.all([quotePromise, profilePromise]);
 
-                const oldPrice = stock.price;
-                const deltaPct = (Math.random() - 0.495) * 0.007;
-                const newPrice = Math.max(1, Number((oldPrice * (1 + deltaPct)).toFixed(2)));
-                if (newPrice === oldPrice) return;
-
-                stock.price = newPrice;
-                stock.history.push(newPrice);
-                if (stock.history.length > 24) {
-                    stock.history.shift();
+                if (quoteRes.status === 401 || quoteRes.status === 403) {
+                    throw new Error('INVALID_KEY');
+                }
+                if (quoteRes.status === 429) {
+                    throw new Error('RATE_LIMIT');
+                }
+                if (!quoteRes.ok) {
+                    throw new Error(`HTTP_${quoteRes.status}`);
                 }
 
-                const row = rows[idx];
-                if (!row) return;
+                const quoteData = await quoteRes.json();
 
-                const diff = stock.price - stock.openPrice;
-                const pct = (diff / stock.openPrice) * 100;
-                const isPositive = diff >= 0;
-
-                const priceEl = row.querySelector('[data-price]');
-                const diffEl = row.querySelector('[data-diff]');
-                const badgeEl = row.querySelector('[data-badge]');
-                const sparkEl = row.querySelector('[data-sparkline]');
-
-                if (priceEl) {
-                    priceEl.textContent = `$${stock.price.toFixed(2)}`;
-                    const flashClass = newPrice > oldPrice ? 'text-emerald-500' : 'text-rose-500';
-                    priceEl.classList.add(flashClass);
-                    setTimeout(() => priceEl.classList.remove(flashClass), 450);
+                if (profileRes && profileRes.ok) {
+                    const profileData = await profileRes.json();
+                    if (profileData && typeof profileData.name === 'string' && profileData.name.trim()) {
+                        stock.name = profileData.name.trim();
+                    }
                 }
 
-                if (diffEl) {
-                    diffEl.textContent = `${isPositive ? '+' : ''}${diff.toFixed(2)}`;
-                    diffEl.className = `text-[10px] font-mono mt-0.5 ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
-                }
+                if (quoteData && typeof quoteData.c === 'number' && quoteData.c > 0) {
+                    const oldPrice = stock.price;
+                    const newPrice = Number(quoteData.c.toFixed(2));
+                    const prevClose = typeof quoteData.pc === 'number' && quoteData.pc > 0 ? quoteData.pc : null;
+                    const pctChange = typeof quoteData.dp === 'number'
+                        ? quoteData.dp
+                        : (prevClose ? ((newPrice - prevClose) / prevClose) * 100 : null);
 
-                if (badgeEl) {
-                    badgeEl.textContent = `${isPositive ? '+' : ''}${pct.toFixed(2)}%`;
-                    badgeEl.className = `inline-block font-mono text-xs font-semibold px-2 py-1 rounded-lg ${isPositive
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}`;
-                }
+                    stock.price = newPrice;
+                    stock.prevClose = prevClose;
+                    stock.percentChange = pctChange;
 
-                if (sparkEl) {
-                    sparkEl.innerHTML = buildSparklineSVG(stock.history, isPositive);
-                }
-            });
+                    const quoteTimestamp = quoteData.t || Date.now();
+                    if (stock.lastUpdated !== quoteTimestamp || stock.history.length === 0) {
+                        stock.lastUpdated = quoteTimestamp;
+                        stock.history.push(newPrice);
+                        if (stock.history.length > 30) {
+                            stock.history.shift();
+                        }
+                    }
 
-            saveWatchlist();
+                    updateRowDOM(stock, oldPrice);
+                    return true;
+                }
+                return false;
+            } catch (err) {
+                if (err.message === 'INVALID_KEY' || err.message === 'RATE_LIMIT') {
+                    throw err;
+                }
+                console.warn(`Finnhub fetch failed for ${stock.ticker}:`, err);
+                return false;
+            }
         }
+
+        // Update an individual stock row in-place with verified Finnhub data
+        function updateRowDOM(stock, oldPrice) {
+            const idx = watchlist.findIndex(s => s.ticker === stock.ticker);
+            if (idx === -1) return;
+            const row = watchlistContainer.children[idx];
+            if (!row) return;
+
+            const nameEl = row.querySelector('[data-name]');
+            const priceEl = row.querySelector('[data-price]');
+            const badgeEl = row.querySelector('[data-badge]');
+            const sparkEl = row.querySelector('[data-sparkline]');
+
+            if (nameEl && stock.name) {
+                nameEl.textContent = stock.name;
+            }
+
+            if (priceEl && typeof stock.price === 'number' && stock.price > 0) {
+                priceEl.textContent = `$${stock.price.toFixed(2)}`;
+                if (typeof oldPrice === 'number' && oldPrice !== stock.price) {
+                    const flashClass = stock.price > oldPrice ? 'text-emerald-500' : 'text-rose-500';
+                    priceEl.classList.add(flashClass);
+                    setTimeout(() => priceEl.classList.remove(flashClass), 500);
+                }
+            }
+
+            if (badgeEl && typeof stock.percentChange === 'number') {
+                const isPositive = stock.percentChange >= 0;
+                badgeEl.textContent = `${isPositive ? '+' : ''}${stock.percentChange.toFixed(2)}%`;
+                badgeEl.className = `inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded-md mt-0.5 ${isPositive
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}`;
+            }
+
+            if (sparkEl) {
+                const isPositive = typeof stock.percentChange === 'number' ? stock.percentChange >= 0 : null;
+                sparkEl.innerHTML = buildSparklineSVG(stock.history, isPositive);
+            }
+        }
+
+        // Fetch all watchlist quotes from Finnhub
+        async function fetchAllFinnhubData(force = false) {
+            if (!finnhubApiKey) {
+                updateFeedStatusUI('Finnhub Key Required', 'bg-amber-500');
+                return;
+            }
+            if ((!isLive && !force) || draggedIndex !== null || isFetching || watchlist.length === 0) {
+                return;
+            }
+
+            isFetching = true;
+            refreshIcon.classList.add('animate-spin');
+
+            try {
+                for (const stock of watchlist) {
+                    await fetchSingleStockFromFinnhub(stock);
+                }
+                saveWatchlist();
+                const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                updateFeedStatusUI(isLive ? `Finnhub Live · ${timeStr}` : `Paused · ${timeStr}`, isLive ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500');
+            } catch (err) {
+                if (err.message === 'INVALID_KEY') {
+                    updateFeedStatusUI('Invalid Finnhub Key', 'bg-rose-500');
+                    apiKeySection.classList.remove('hidden');
+                    showToast('Invalid Finnhub API key');
+                } else if (err.message === 'RATE_LIMIT') {
+                    updateFeedStatusUI('Finnhub Rate Limit (60/m)', 'bg-amber-500');
+                    showToast('Finnhub rate limit hit — slowing down');
+                }
+            } finally {
+                isFetching = false;
+                refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        refreshBtn.addEventListener('click', () => {
+            if (!finnhubApiKey) {
+                apiKeySection.classList.remove('hidden');
+                apiKeyInput.focus();
+                showToast('Enter your Finnhub API key first');
+                return;
+            }
+            fetchAllFinnhubData(true);
+            showToast('Refreshing Finnhub quotes...');
+        });
 
         // Toggle Live Feed Pause/Resume
         toggleFeedBtn.addEventListener('click', () => {
             isLive = !isLive;
-            const dot = document.getElementById('liveIndicatorDot');
-            const statusText = document.getElementById('liveStatusText');
             const icon = document.getElementById('feedBtnIcon');
             const label = document.getElementById('feedBtnLabel');
 
             if (isLive) {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                statusText.textContent = 'Live Feed Active';
                 icon.textContent = '⏸';
-                label.textContent = 'Pause Feed';
-                showToast('Live feed resumed');
+                label.textContent = 'Pause';
+                updateFeedStatusUI(finnhubApiKey ? 'Finnhub Live' : 'Finnhub Key Required', finnhubApiKey ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500');
+                showToast('Live polling resumed');
+                if (finnhubApiKey) fetchAllFinnhubData(true);
             } else {
-                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                statusText.textContent = 'Feed Paused';
                 icon.textContent = '▶';
-                label.textContent = 'Resume Feed';
-                showToast('Live feed paused');
+                label.textContent = 'Resume';
+                updateFeedStatusUI('Polling Paused', 'bg-amber-500');
+                showToast('Live polling paused');
             }
         });
 
         // Boot Application
         initTheme();
         loadWatchlist();
+        initApiKey();
         renderWatchlist();
-        tickInterval = setInterval(simulateMarketTick, 2200);
+        if (finnhubApiKey) {
+            fetchAllFinnhubData(true);
+        }
+        pollInterval = setInterval(() => fetchAllFinnhubData(false), POLL_INTERVAL_MS);
     </script>
 </body>
 </html>
